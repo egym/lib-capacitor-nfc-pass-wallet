@@ -13,6 +13,7 @@ import com.google.android.gms.pay.Pay;
 import com.google.android.gms.pay.PayApiAvailabilityStatus;
 import com.google.android.gms.pay.PayClient;
 
+import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 
@@ -113,8 +114,13 @@ public class CapacitorNFCPassWalletPlugin extends Plugin {
             }
 
             String rawValue = separatorIndex >= 0 ? part.substring(separatorIndex + 1) : "";
-            String decodedValue = URLDecoder.decode(rawValue, StandardCharsets.UTF_8);
-            return normalizeValue(decodedValue);
+            try {
+                // Keep the String overload: URLDecoder.decode(String, Charset) needs API 33.
+                String decodedValue = URLDecoder.decode(rawValue, StandardCharsets.UTF_8.name());
+                return normalizeValue(decodedValue);
+            } catch (UnsupportedEncodingException exception) {
+                throw new IllegalStateException(exception);
+            }
         }
 
         return null;
