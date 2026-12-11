@@ -45,7 +45,7 @@
     "@capacitor/core": "^7.0.0 || ^8.0.0"
   },
   "devDependencies": {
-    "@capacitor/core": "^8.4.2",
+    "@capacitor/core": "^9.1.1",
     "@changesets/cli": "^3.0.0",
     "@changesets/pre": "^3.0.0",
     "@changesets/read": "^1.0.0",
