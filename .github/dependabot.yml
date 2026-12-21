@@ -7,10 +7,6 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Berlin
-    groups:
-      npm-dependencies:
-        patterns:
-          - "*"
 
   - package-ecosystem: github-actions
     directory: /
@@ -19,10 +15,6 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Berlin
-    groups:
-      github-actions:
-        patterns:
-          - "*"
 
   - package-ecosystem: gradle
     directory: /android
@@ -35,7 +27,3 @@ updates:
       day: monday
       time: "06:00"
       timezone: Europe/Berlin
-    groups:
-      gradle-dependencies:
-        patterns:
-          - "*"
