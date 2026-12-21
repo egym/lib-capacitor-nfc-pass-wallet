@@ -1,13 +1,16 @@
 package com.egym.capacitor.nfcpasswallet;
 
 import android.app.Activity;
+import android.content.Intent;
 
+import androidx.activity.result.ActivityResult;
 import androidx.annotation.Nullable;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.android.gms.pay.Pay;
 import com.google.android.gms.pay.PayApiAvailabilityStatus;
@@ -16,10 +19,11 @@ import com.google.android.gms.pay.PayClient;
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @CapacitorPlugin(name = "CapacitorNFCPassWallet")
 public class CapacitorNFCPassWalletPlugin extends Plugin {
-    private static final int SAVE_PASSES_REQUEST_CODE = 1001;
+    private final AtomicBoolean saveInProgress = new AtomicBoolean();
 
     @PluginMethod
     public void savePassToWallet(PluginCall call) {
@@ -30,21 +34,53 @@ public class CapacitorNFCPassWalletPlugin extends Plugin {
         );
 
         if (jwt == null || jwt.isEmpty()) {
-            call.reject("INVALID_PAYLOAD: Missing googlePayJwt or saveToGooglePayUrl");
+            call.reject("INVALID_PAYLOAD: Missing googlePayJwt or saveToGooglePayUrl", "INVALID_PAYLOAD");
             return;
         }
 
+        // Capacitor keeps only one activity callback ID per plugin.
+        if (!saveInProgress.compareAndSet(false, true)) {
+            call.reject("NATIVE_ERROR: A Google Wallet save is already in progress", "NATIVE_ERROR");
+            return;
+        }
+        launchWallet(call, jwt);
+    }
+
+    void launchWallet(PluginCall call, String jwt) {
         Activity activity = getActivity();
         if (activity == null) {
-            call.reject("NATIVE_ERROR: Missing activity context");
+            saveInProgress.set(false);
+            call.reject("NATIVE_ERROR: Missing activity context", "NATIVE_ERROR");
             return;
         }
 
-        try {
-            Pay.getClient(getContext()).savePassesJwt(jwt, activity, SAVE_PASSES_REQUEST_CODE);
+        activity.runOnUiThread(() -> {
+            try {
+                Intent intent = new Intent(activity, WalletSaveActivity.class).putExtra(WalletSaveActivity.EXTRA_JWT, jwt);
+                startActivityForResult(call, intent, "walletResult");
+            } catch (RuntimeException exception) {
+                saveInProgress.set(false);
+                call.reject("NATIVE_ERROR: Failed to launch Google Wallet", "NATIVE_ERROR", exception);
+            }
+        });
+    }
+
+    @ActivityCallback
+    void walletResult(@Nullable PluginCall call, ActivityResult result) {
+        saveInProgress.set(false);
+        if (call == null) {
+            return;
+        }
+
+        int code = result.getResultCode();
+        if (code == Activity.RESULT_OK) {
             call.resolve();
-        } catch (RuntimeException exception) {
-            call.reject("NATIVE_ERROR: Failed to launch Google Wallet", exception);
+        } else if (code == Activity.RESULT_CANCELED) {
+            call.reject("USER_CANCELED: Google Wallet save canceled", "USER_CANCELED");
+        } else {
+            Intent data = result.getData();
+            String message = data == null ? null : normalizeValue(data.getStringExtra(PayClient.EXTRA_API_ERROR_MESSAGE));
+            call.reject("NATIVE_ERROR: " + (message == null ? "Failed to save pass to Google Wallet" : message), "NATIVE_ERROR");
         }
     }
 
