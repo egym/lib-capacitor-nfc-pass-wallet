@@ -126,6 +126,10 @@ await CapacitorNFCPassWallet.savePassToWallet({
 
 On Android, prefer `googlePayJwt` when available. `saveToGooglePayUrl` is also supported, and `androidPassJwt` remains available temporarily for backward compatibility.
 
+On Android, `savePassToWallet()` returns `Promise<void>` and waits for [Google Wallet's result](https://developers.google.com/wallet/generic/android). It resolves without a value only when Wallet confirms the save. It rejects with `error.code` set to `USER_CANCELED` if the user cancels, `INVALID_PAYLOAD` if the JWT is missing, or `NATIVE_ERROR` if the launch or save fails. A second save while the first is pending rejects with `NATIVE_ERROR`. The error message starts with the code and includes Wallet's error details when available.
+
+This result covers only the current save. It cannot tell you if the pass was already present or if the user removes it later.
+
 ```ts
 await CapacitorNFCPassWallet.savePassToWallet({
   googlePayJwt,
@@ -186,7 +190,7 @@ if (platform === "android" && availability.result) {
 - iOS availability is based on whether the app can present the Apple Wallet add flow; it does not gate opening an existing pass
 - iOS `savePassToWallet()` requires an available pass library, opens Wallet for an existing pass, and checks add-pass support only before presenting the add sheet for a missing pass
 - iOS Wallet navigation must be verified in a host app on a real device with the relevant Wallet pass entitlements
-- Android `savePassToWallet()` launches the Google Wallet add flow
+- Android `savePassToWallet()` waits for the Google Wallet result. Hosts do not need to forward `onActivityResult()` to the plugin.
 - Android `readPassFromWallet()` is not supported by Google Wallet APIs
 
 ## Errors
