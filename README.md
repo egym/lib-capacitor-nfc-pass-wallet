@@ -190,7 +190,7 @@ if (platform === "android" && availability.result) {
 - iOS availability is based on whether the app can present the Apple Wallet add flow; it does not gate opening an existing pass
 - iOS `savePassToWallet()` requires an available pass library, opens Wallet for an existing pass, and checks add-pass support only before presenting the add sheet for a missing pass
 - iOS Wallet navigation must be verified in a host app on a real device with the relevant Wallet pass entitlements
-- Android hosts must update the native plugin, not just the JavaScript package. The plugin includes its own `WalletSaveActivity` and uses Capacitor's activity callback. Hosts do not need to forward `onActivityResult()` to the plugin.
+- Android `savePassToWallet()` waits for the Google Wallet result. Hosts do not need to forward `onActivityResult()` to the plugin.
 - Android `readPassFromWallet()` is not supported by Google Wallet APIs
 
 ## Errors
